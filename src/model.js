@@ -25,9 +25,9 @@ export async function createCar() {
 
   // Materials.
   const baseColor = BODY_COLORS[0].hex;
-  const bodyMaterial = new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.55, metalness: 0.12 });
+  const bodyMaterial = new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.55, metalness: 0.12, side: THREE.DoubleSide });
   const paintMaterials = [bodyMaterial];
-  const wheelMaterial = new THREE.MeshStandardMaterial({ color: WHEEL_COLOR, roughness: 0.8, metalness: 0.05 });
+  const wheelMaterial = new THREE.MeshStandardMaterial({ color: WHEEL_COLOR, roughness: 0.8, metalness: 0.05, side: THREE.DoubleSide });
 
   const wheels = [];
 
@@ -36,6 +36,7 @@ export async function createCar() {
     if (obj.isMesh) {
       obj.castShadow = true;
       obj.receiveShadow = true;
+      obj.frustumCulled = false;
       if (/cylinder/i.test(obj.name)) {
         obj.material = wheelMaterial;
         wheels.push(obj);
