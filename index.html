@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#101418" />
+    <title>ИЖ 27175 — интерактивная 3D-сцена</title>
+    <meta name="description" content="Интерактивная 3D-сцена автомобиля ИЖ 27175: вращение камеры, двери, капот, задняя дверь, колёса, фары и смена цвета." />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene"></canvas>
+
+      <header class="top-bar">
+        <div>
+          <h1>ИЖ 27175</h1>
+          <p>Интерактивная 3D-сцена</p>
+        </div>
+        <div class="status" id="status">Загрузка...</div>
+      </header>
+
+      <aside class="controls" aria-label="Управление сценой">
+        <section class="control-group">
+          <h2>Камера</h2>
+          <button id="autoRotate" type="button" aria-pressed="false">Автообзор</button>
+          <button id="resetCamera" type="button">Сбросить камеру</button>
+        </section>
+
+        <section class="control-group">
+          <h2>Кузов</h2>
+          <button id="doorLeft" type="button" aria-pressed="false">Левая дверь</button>
+          <button id="doorRight" type="button" aria-pressed="false">Правая дверь</button>
+          <button id="hood" type="button" aria-pressed="false">Капот</button>
+          <button id="tailgate" type="button" aria-pressed="false">Задняя дверь</button>
+        </section>
+
+        <section class="control-group">
+          <h2>Механика</h2>
+          <button id="drive" type="button" aria-pressed="false">Крутить колёса</button>
+          <button id="headlights" type="button" aria-pressed="false">Фары</button>
+        </section>
+
+        <section class="control-group">
+          <h2>Цвет</h2>
+          <div class="colors" id="colors"></div>
+        </section>
+      </aside>
+
+      <div class="hint" id="hint">Пальцем или мышью вращайте модель, сводите пальцы для масштаба.</div>
+      <div class="loading" id="loading">Собираем сцену...</div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
