@@ -106,10 +106,6 @@ ring.rotation.x = Math.PI / 2;
 ring.position.y = 0.03;
 scene.add(ring);
 
-// Car.
-const car = createCar();
-scene.add(car.group);
-
 // State.
 const appState = {
   drive: false,
@@ -125,43 +121,6 @@ function bindToggle(id, onChange) {
     onChange(next);
   });
 }
-
-bindToggle('autoRotate', (value) => {
-  controls.autoRotate = value;
-});
-
-bindToggle('doorLeft', (value) => car.setDoorLeft(value));
-bindToggle('doorRight', (value) => car.setDoorRight(value));
-bindToggle('hood', (value) => car.setHood(value));
-bindToggle('tailgate', (value) => car.setTailgate(value));
-bindToggle('headlights', (value) => car.setHeadlights(value));
-bindToggle('drive', (value) => {
-  appState.drive = value;
-});
-
-document.getElementById('resetCamera').addEventListener('click', () => {
-  controls.autoRotate = false;
-  document.getElementById('autoRotate').setAttribute('aria-pressed', 'false');
-  animateCameraTo(defaultCamera.position, defaultCamera.target);
-});
-
-// Color chips.
-car.colors.forEach((color, index) => {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'color-chip';
-  button.style.background = `#${color.hex.toString(16).padStart(6, '0')}`;
-  button.setAttribute('aria-label', color.name);
-  button.setAttribute('aria-pressed', index === 0 ? 'true' : 'false');
-  button.title = color.name;
-  button.addEventListener('click', () => {
-    car.setColor(color.hex);
-    colorsRoot.querySelectorAll('.color-chip').forEach((chip) => chip.setAttribute('aria-pressed', 'false'));
-    button.setAttribute('aria-pressed', 'true');
-    status.textContent = color.name;
-  });
-  colorsRoot.appendChild(button);
-});
 
 // Camera animation.
 let cameraAnimation = null;
@@ -184,45 +143,95 @@ function onResize() {
 }
 window.addEventListener('resize', onResize);
 
-// Animation loop.
-const clock = new THREE.Clock();
-let firstFrame = true;
+let car = null;
 
-function tick() {
-  requestAnimationFrame(tick);
-  const delta = Math.min(clock.getDelta(), 0.05);
+async function boot() {
+  car = await createCar();
+  scene.add(car.group);
 
-  if (cameraAnimation) {
-    cameraAnimation.elapsed += delta;
-    const t = Math.min(cameraAnimation.elapsed / cameraAnimation.duration, 1);
-    const eased = t * t * (3 - 2 * t);
-    camera.position.lerpVectors(cameraAnimation.startPosition, cameraAnimation.endPosition, eased);
-    controls.target.lerpVectors(cameraAnimation.startTarget, cameraAnimation.endTarget, eased);
-    if (t >= 1) cameraAnimation = null;
+  bindToggle('autoRotate', (value) => {
+    controls.autoRotate = value;
+  });
+
+  bindToggle('doorLeft', (value) => car.setDoorLeft(value));
+  bindToggle('doorRight', (value) => car.setDoorRight(value));
+  bindToggle('hood', (value) => car.setHood(value));
+  bindToggle('tailgate', (value) => car.setTailgate(value));
+  bindToggle('headlights', (value) => car.setHeadlights(value));
+  bindToggle('drive', (value) => {
+    appState.drive = value;
+    car.state.drive = value;
+  });
+
+  document.getElementById('resetCamera').addEventListener('click', () => {
+    controls.autoRotate = false;
+    document.getElementById('autoRotate').setAttribute('aria-pressed', 'false');
+    animateCameraTo(defaultCamera.position, defaultCamera.target);
+  });
+
+  // Color chips.
+  car.colors.forEach((color, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'color-chip';
+    button.style.background = `#${color.hex.toString(16).padStart(6, '0')}`;
+    button.setAttribute('aria-label', color.name);
+    button.setAttribute('aria-pressed', index === 0 ? 'true' : 'false');
+    button.title = color.name;
+    button.addEventListener('click', () => {
+      car.setColor(color.hex);
+      colorsRoot.querySelectorAll('.color-chip').forEach((chip) => chip.setAttribute('aria-pressed', 'false'));
+      button.setAttribute('aria-pressed', 'true');
+      status.textContent = color.name;
+    });
+    colorsRoot.appendChild(button);
+  });
+
+  // Animation loop.
+  const clock = new THREE.Clock();
+  let firstFrame = true;
+
+  function tick() {
+    requestAnimationFrame(tick);
+    const delta = Math.min(clock.getDelta(), 0.05);
+
+    if (cameraAnimation) {
+      cameraAnimation.elapsed += delta;
+      const t = Math.min(cameraAnimation.elapsed / cameraAnimation.duration, 1);
+      const eased = t * t * (3 - 2 * t);
+      camera.position.lerpVectors(cameraAnimation.startPosition, cameraAnimation.endPosition, eased);
+      controls.target.lerpVectors(cameraAnimation.startTarget, cameraAnimation.endTarget, eased);
+      if (t >= 1) cameraAnimation = null;
+    }
+
+    if (car) car.update(delta);
+
+    if (appState.drive) {
+      appState.roadSpeed = Math.min(appState.roadSpeed + delta * 1.8, 2.4);
+    } else {
+      appState.roadSpeed = Math.max(appState.roadSpeed - delta * 2.2, 0);
+    }
+    roadTexture.offset.y = (roadTexture.offset.y + appState.roadSpeed * delta * 0.35) % 1;
+    ring.rotation.z += delta * (appState.drive ? 0.8 : 0.15);
+
+    controls.update();
+
+    renderer.render(scene, camera);
+
+    if (firstFrame) {
+      firstFrame = false;
+      loading.classList.add('is-hidden');
+      status.textContent = 'Готово';
+      setTimeout(() => loading.remove(), 320);
+    }
   }
-
-  car.update(delta);
-
-  if (appState.drive) {
-    appState.roadSpeed = Math.min(appState.roadSpeed + delta * 1.8, 2.4);
-  } else {
-    appState.roadSpeed = Math.max(appState.roadSpeed - delta * 2.2, 0);
-  }
-  roadTexture.offset.y = (roadTexture.offset.y + appState.roadSpeed * delta * 0.35) % 1;
-  ring.rotation.z += delta * (appState.drive ? 0.8 : 0.15);
-
-  controls.update();
-
-  renderer.render(scene, camera);
-
-  if (firstFrame) {
-    firstFrame = false;
-    loading.classList.add('is-hidden');
-    status.textContent = 'Готово';
-    setTimeout(() => loading.remove(), 320);
-  }
+  tick();
 }
-tick();
+
+boot().catch((err) => {
+  console.error(err);
+  status.textContent = 'Ошибка загрузки';
+});
 
 function showWebGLFallback() {
   const fallback = document.createElement('div');
