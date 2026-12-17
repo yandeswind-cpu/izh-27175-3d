@@ -1,1 +1,255 @@
-PLACEHOLDER
+import * as THREE from 'three';
+
+const BODY_COLORS = [
+  { name: 'Калипсо', hex: 0x2f6fa8 },
+  { name: 'Черешня', hex: 0x8b1e2d },
+  { name: 'Авокадо', hex: 0x5f7a3a },
+  { name: 'Белый', hex: 0xe8e5dc },
+  { name: 'Серебро', hex: 0xa7acb3 },
+  { name: 'Чёрный', hex: 0x2b2b2b },
+];
+
+const WHEEL_COLOR = 0x1a1a1a;
+const GLASS_COLOR = 0x1a2a3a;
+const LIGHT_COLOR = 0xfff1c1;
+
+function box(w, h, d, material, cast = true, receive = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  m.castShadow = cast;
+  m.receiveShadow = receive;
+  return m;
+}
+
+function cyl(r, height, material, segs = 16) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, height, segs), material);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}
+
+export async function createCar() {
+  const car = new THREE.Group();
+
+  const paintMaterial = new THREE.MeshStandardMaterial({
+    color: BODY_COLORS[0].hex,
+    roughness: 0.55,
+    metalness: 0.12,
+  });
+  const glassMaterial = new THREE.MeshStandardMaterial({
+    color: GLASS_COLOR,
+    roughness: 0.1,
+    metalness: 0.0,
+    transparent: true,
+    opacity: 0.55,
+  });
+  const wheelMaterial = new THREE.MeshStandardMaterial({ color: WHEEL_COLOR, roughness: 0.8, metalness: 0.05 });
+  const lightMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.3 });
+  const blackMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.7, metalness: 0.1 });
+
+  const wheels = [];
+
+  const chassis = box(1.5, 0.18, 3.9, blackMat);
+  chassis.position.set(0, 0.25, 0.1);
+  car.add(chassis);
+
+  const cab = box(1.5, 0.85, 1.5, paintMaterial);
+  cab.position.set(0, 0.85, 0.9);
+  car.add(cab);
+
+  const roof = box(1.55, 0.12, 1.55, paintMaterial);
+  roof.position.set(0, 1.33, 0.9);
+  car.add(roof);
+
+  const hoodMesh = box(1.45, 0.16, 0.9, paintMaterial);
+  const hoodHinge = { x: 0, y: 0.78, z: 1.6 };
+  const hoodPivot = new THREE.Group();
+  hoodPivot.position.set(hoodHinge.x, hoodHinge.y, hoodHinge.z);
+  {
+    const pos = hoodMesh.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      pos.setX(i, pos.getX(i) - hoodHinge.x);
+      pos.setY(i, pos.getY(i) - hoodHinge.y);
+      pos.setZ(i, pos.getZ(i) - hoodHinge.z);
+    }
+    pos.needsUpdate = true;
+  }
+  hoodPivot.add(hoodMesh);
+  car.add(hoodPivot);
+
+  const windshield = box(1.35, 0.55, 0.08, glassMaterial);
+  windshield.position.set(0, 1.05, 1.62);
+  windshield.rotation.x = -0.35;
+  car.add(windshield);
+
+  const rearWindow = box(1.35, 0.45, 0.08, glassMaterial);
+  rearWindow.position.set(0, 1.05, 0.18);
+  car.add(rearWindow);
+
+  const winL = box(0.06, 0.4, 1.0, glassMaterial);
+  winL.position.set(-0.76, 1.05, 0.8);
+  car.add(winL);
+  const winR = box(0.06, 0.4, 1.0, glassMaterial);
+  winR.position.set(0.76, 1.05, 0.8);
+  car.add(winR);
+
+  const bedFloor = box(1.5, 0.1, 1.8, paintMaterial);
+  bedFloor.position.set(0, 0.45, -1.0);
+  car.add(bedFloor);
+
+  const bedLeft = box(0.08, 0.35, 1.8, paintMaterial);
+  bedLeft.position.set(-0.74, 0.68, -1.0);
+  car.add(bedLeft);
+  const bedRight = box(0.08, 0.35, 1.8, paintMaterial);
+  bedRight.position.set(0.74, 0.68, -1.0);
+  car.add(bedRight);
+  const bedFront = box(1.5, 0.35, 0.08, paintMaterial);
+  bedFront.position.set(0, 0.68, -0.12);
+  car.add(bedFront);
+
+  const tailMesh = box(1.5, 0.35, 0.08, paintMaterial);
+  const tailHinge = { x: 0, y: 0.83, z: -1.9 };
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(tailHinge.x, tailHinge.y, tailHinge.z);
+  {
+    const pos = tailMesh.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      pos.setX(i, pos.getX(i) - tailHinge.x);
+      pos.setY(i, pos.getY(i) - tailHinge.y);
+      pos.setZ(i, pos.getZ(i) - tailHinge.z);
+    }
+    pos.needsUpdate = true;
+  }
+  tailPivot.add(tailMesh);
+  car.add(tailPivot);
+
+  function makeDoor(side) {
+    const s = side === 'left' ? -1 : 1;
+    const doorMesh = box(0.08, 0.8, 0.62, paintMaterial);
+    const hinge = { x: s * 0.75, y: 0.85, z: 1.55 };
+    const pivot = new THREE.Group();
+    pivot.position.set(hinge.x, hinge.y, hinge.z);
+    {
+      const pos = doorMesh.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        pos.setX(i, pos.getX(i) - hinge.x);
+        pos.setY(i, pos.getY(i) - hinge.y);
+        pos.setZ(i, pos.getZ(i) - hinge.z);
+      }
+      pos.needsUpdate = true;
+    }
+    pivot.add(doorMesh);
+    return pivot;
+  }
+  const doorLeftPivot = makeDoor('left');
+  const doorRightPivot = makeDoor('right');
+  car.add(doorLeftPivot, doorRightPivot);
+
+  const wheelPositions = [
+    [-0.72, 0.3, 1.55],
+    [0.72, 0.3, 1.55],
+    [-0.72, 0.3, -1.35],
+    [0.72, 0.3, -1.35],
+  ];
+  const wheels = [];
+  wheelPositions.forEach((p) => {
+    const w = cyl(0.32, 0.22, wheelMaterial);
+    w.rotation.z = Math.PI / 2;
+    w.position.set(p[0], p[1], p[2]);
+    car.add(w);
+    wheels.push(w);
+  });
+
+  const frontBumper = box(1.6, 0.18, 0.18, blackMat);
+  frontBumper.position.set(0, 0.32, 2.0);
+  car.add(frontBumper);
+  const rearBumper = box(1.6, 0.18, 0.18, blackMat);
+  rearBumper.position.set(0, 0.32, -1.95);
+  car.add(rearBumper);
+
+  const hlL = box(0.22, 0.12, 0.06, lightMaterial);
+  hlL.position.set(-0.55, 0.62, 2.0);
+  car.add(hlL);
+  const hlR = box(0.22, 0.12, 0.06, lightMaterial);
+  hlR.position.set(0.55, 0.62, 2.0);
+  car.add(hlR);
+
+  const leftLight = new THREE.SpotLight(LIGHT_COLOR, 0, 18, 0.55, 0.45, 1.2);
+  leftLight.position.set(-0.55, 0.62, 2.05);
+  leftLight.target.position.set(-0.55, 0.3, 7);
+  car.add(leftLight, leftLight.target);
+  const rightLight = new THREE.SpotLight(LIGHT_COLOR, 0, 18, 0.55, 0.45, 1.2);
+  rightLight.position.set(0.55, 0.62, 2.05);
+  rightLight.target.position.set(0.55, 0.3, 7);
+  car.add(rightLight, rightLight.target);
+
+  const tlL = box(0.18, 0.1, 0.06, lightMaterial);
+  tlL.position.set(-0.55, 0.55, -1.95);
+  car.add(tlL);
+  const tlR = box(0.18, 0.1, 0.06, lightMaterial);
+  tlR.position.set(0.55, 0.55, -1.95);
+  car.add(tlR);
+
+  const lightMeshes = [hlL, hlR, tlL, tlR];
+
+  const rulMesh = cyl(0.18, 0.04, blackMat);
+  rulMesh.rotation.x = Math.PI / 2;
+  const rulPivot = new THREE.Group();
+  rulPivot.position.set(0.35, 0.95, 1.25);
+  rulMesh.position.set(0, 0, 0);
+  rulPivot.add(rulMesh);
+  car.add(rulPivot);
+
+  const state = { doorLeft: 0, doorRight: 0, hood: 0, tailgate: 0, headlights: false, drive: false, wheelSpin: 0 };
+  const targets = { doorLeft: 0, doorRight: 0, hood: 0, tailgate: 0 };
+
+  function setDoorLeft(open) { targets.doorLeft = open ? -1.1 : 0; state.doorLeft = open ? 1 : 0; }
+  function setDoorRight(open) { targets.doorRight = open ? 1.1 : 0; state.doorRight = open ? 1 : 0; }
+  function setHood(open) { targets.hood = open ? -1.0 : 0; state.hood = open ? 1 : 0; }
+  function setTailgate(open) { targets.tailgate = open ? 1.2 : 0; state.tailgate = open ? 1 : 0; }
+  function setHeadlights(on) {
+    state.headlights = on;
+    leftLight.intensity = on ? 26 : 0;
+    rightLight.intensity = on ? 26 : 0;
+    lightMeshes.forEach((m) => {
+      if (m.material && m.material.emissive) {
+        m.material.emissive.setHex(on ? LIGHT_COLOR : 0x000000);
+        m.material.emissiveIntensity = on ? 1.2 : 0.0;
+      }
+    });
+  }
+  function setColor(hex) { paintMaterial.color.setHex(hex); }
+
+  function update(delta) {
+    const lerp = 1 - Math.exp(-delta * 7.5);
+    if (doorLeftPivot) doorLeftPivot.rotation.y += (targets.doorLeft - doorLeftPivot.rotation.y) * lerp;
+    if (doorRightPivot) doorRightPivot.rotation.y += (targets.doorRight - doorRightPivot.rotation.y) * lerp;
+    if (hoodPivot) hoodPivot.rotation.x += (targets.hood - hoodPivot.rotation.x) * lerp;
+    if (tailPivot) tailPivot.rotation.x += (targets.tailgate - tailPivot.rotation.x) * lerp;
+
+    if (state.drive) {
+      state.wheelSpin += delta * 9;
+      car.position.y = Math.sin(performance.now() * 0.004) * 0.012;
+      if (rulPivot) rulPivot.rotation.z = Math.sin(performance.now() * 0.006) * 0.4;
+    } else {
+      state.wheelSpin *= 0.92;
+      car.position.y *= 0.9;
+      if (rulPivot) rulPivot.rotation.z *= 0.9;
+    }
+    wheels.forEach((w) => { w.rotation.x = state.wheelSpin; });
+  }
+
+  return {
+    group: car,
+    state,
+    targets,
+    paint: paintMaterial,
+    colors: BODY_COLORS,
+    setDoorLeft,
+    setDoorRight,
+    setHood,
+    setTailgate,
+    setHeadlights,
+    setColor,
+    update,
+  };
+}
