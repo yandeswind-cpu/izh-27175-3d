@@ -24,6 +24,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Fetch VAZ 2105 model from Soviet Lada pack (MIT)
+        run: |
+          mkdir -p public/models
+          curl -fsSL "https://edge.forgecdn.net/files/5567/330/Nuckem_Cars_1.16.5_1.0.0.jar" -o /tmp/soviet_lada.jar
+          unzip -o -j /tmp/soviet_lada.jar "assets/osog_import_nuckem_vaz/objmodels/vehicles/vaz2105universal.obj" -d public/models
+          unzip -o -j /tmp/soviet_lada.jar "assets/osog_import_nuckem_vaz/textures/vehicles/vaz2105universal.png" -d public/models
+          ls -la public/models
       - name: Install dependencies
         run: npm install
       - name: Build
