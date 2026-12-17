@@ -20,7 +20,7 @@
         <div class="status" id="status">Загрузка...</div>
       </header>
 
-      <aside class="controls" aria-label="Управление сценой">
+      <aside class="controls" id="controls" aria-label="Управление сценой">
         <section class="control-group">
           <h2>Камера</h2>
           <button id="autoRotate" type="button" aria-pressed="false">Автообзор</button>
@@ -46,6 +46,8 @@
           <div class="colors" id="colors"></div>
         </section>
       </aside>
+
+      <button id="menuToggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="controls">Меню</button>
 
       <div class="hint" id="hint">Пальцем или мышью вращайте модель, сводите пальцы для масштаба.</div>
       <div class="loading" id="loading">Собираем сцену...</div>

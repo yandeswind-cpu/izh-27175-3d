@@ -7,6 +7,8 @@ const canvas = document.getElementById('scene');
 const status = document.getElementById('status');
 const loading = document.getElementById('loading');
 const colorsRoot = document.getElementById('colors');
+const controlsPanel = document.getElementById('controls');
+const menuToggle = document.getElementById('menuToggle');
 
 let renderer;
 try {
@@ -144,6 +146,20 @@ function onResize() {
 window.addEventListener('resize', onResize);
 
 let car = null;
+
+function setMenuOpen(open) {
+  if (!controlsPanel) return;
+  controlsPanel.classList.toggle('is-open', open);
+  if (menuToggle) menuToggle.setAttribute('aria-expanded', String(open));
+}
+
+// On desktop the panel is open by default; on phones it stays collapsed.
+setMenuOpen(!isMobile);
+if (menuToggle) {
+  menuToggle.addEventListener('click', () => {
+    setMenuOpen(!controlsPanel.classList.contains('is-open'));
+  });
+}
 
 async function boot() {
   car = await createCar();
