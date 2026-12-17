@@ -37,6 +37,23 @@ export async function createCar() {
     roughness: 0.55,
     metalness: 0.12,
   });
+
+  // Apply the Bumper437 papercraft reference as a diffuse texture so the model
+  // visibly matches the reference photo. Color is reset to white so the texture
+  // shows as-is; setColor() then tints the texture for other body colors.
+  try {
+    const textureUrl = `${import.meta.env.BASE_URL || '/'}models/izh27175-bumper437.jpg`;
+    const texLoader = new THREE.TextureLoader();
+    const refTexture = await texLoader.loadAsync(textureUrl);
+    refTexture.wrapS = THREE.RepeatWrapping;
+    refTexture.wrapT = THREE.RepeatWrapping;
+    refTexture.repeat.set(1, 1);
+    paintMaterial.map = refTexture;
+    paintMaterial.color.setHex(0xffffff);
+    paintMaterial.needsUpdate = true;
+  } catch (e) {
+    // Fall back to solid paint color if the reference image is unavailable.
+  }
   const glassMaterial = new THREE.MeshStandardMaterial({
     color: GLASS_COLOR,
     roughness: 0.1,
