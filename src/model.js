@@ -10,8 +10,10 @@ const BODY_COLORS = [
 ];
 
 const WHEEL_COLOR = 0x1a1a1a;
+const HUB_COLOR = 0x9aa0a6;
 const GLASS_COLOR = 0x1a2a3a;
 const LIGHT_COLOR = 0xfff1c1;
+const GRILLE_COLOR = 0x0a0a0a;
 
 function box(w, h, d, material, cast = true, receive = true) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
@@ -43,8 +45,13 @@ export async function createCar() {
     opacity: 0.55,
   });
   const wheelMaterial = new THREE.MeshStandardMaterial({ color: WHEEL_COLOR, roughness: 0.8, metalness: 0.05 });
+  const hubMaterial = new THREE.MeshStandardMaterial({ color: HUB_COLOR, roughness: 0.35, metalness: 0.5 });
   const lightMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.3 });
   const blackMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.7, metalness: 0.1 });
+  const grilleMat = new THREE.MeshStandardMaterial({ color: GRILLE_COLOR, roughness: 0.6, metalness: 0.2 });
+
+  const wheels = [];
+  const hubs = [];
 
   // Chassis
   const chassis = box(1.5, 0.18, 3.9, blackMat);
@@ -84,7 +91,7 @@ export async function createCar() {
   windshield.rotation.x = -0.35;
   car.add(windshield);
 
-  // Rear window
+  // Rear window (cab)
   const rearWindow = box(1.35, 0.45, 0.08, glassMaterial);
   rearWindow.position.set(0, 1.05, 0.18);
   car.add(rearWindow);
@@ -96,6 +103,19 @@ export async function createCar() {
   const winR = box(0.06, 0.4, 1.0, glassMaterial);
   winR.position.set(0.76, 1.05, 0.8);
   car.add(winR);
+
+  // Door handles (small boxes on cab sides)
+  const handleL = box(0.06, 0.04, 0.18, blackMat);
+  handleL.position.set(-0.79, 0.85, 1.0);
+  car.add(handleL);
+  const handleR = box(0.06, 0.04, 0.18, blackMat);
+  handleR.position.set(0.79, 0.85, 1.0);
+  car.add(handleR);
+
+  // Gas cap (small box on right rear of cab)
+  const gasCap = box(0.06, 0.06, 0.06, blackMat);
+  gasCap.position.set(0.79, 0.7, 0.4);
+  car.add(gasCap);
 
   // Bed floor
   const bedFloor = box(1.5, 0.1, 1.8, paintMaterial);
@@ -113,6 +133,13 @@ export async function createCar() {
   bedFront.position.set(0, 0.68, -0.12);
   car.add(bedFront);
 
+  // Ribbed reinforcement bars on bed floor
+  for (let i = 0; i < 3; i++) {
+    const rib = box(1.4, 0.04, 0.06, paintMaterial);
+    rib.position.set(0, 0.52, -0.4 - i * 0.55);
+    car.add(rib);
+  }
+
   // Tailgate (animated)
   const tailMesh = box(1.5, 0.35, 0.08, paintMaterial);
   const tailHinge = { x: 0, y: 0.83, z: -1.9 };
@@ -129,6 +156,25 @@ export async function createCar() {
   }
   tailPivot.add(tailMesh);
   car.add(tailPivot);
+
+  // Rear doors (cargo) with window
+  const rearDoorL = box(0.06, 0.45, 0.85, paintMaterial);
+  rearDoorL.position.set(-0.4, 0.78, -1.85);
+  car.add(rearDoorL);
+  const rearDoorR = box(0.06, 0.45, 0.85, paintMaterial);
+  rearDoorR.position.set(0.4, 0.78, -1.85);
+  car.add(rearDoorR);
+  const rearDoorWinL = box(0.04, 0.25, 0.5, glassMaterial);
+  rearDoorWinL.position.set(-0.42, 0.85, -1.85);
+  car.add(rearDoorWinL);
+  const rearDoorWinR = box(0.04, 0.25, 0.5, glassMaterial);
+  rearDoorWinR.position.set(0.42, 0.85, -1.85);
+  car.add(rearDoorWinR);
+
+  // License plate recess (rear)
+  const plate = box(0.45, 0.12, 0.04, blackMat);
+  plate.position.set(0, 0.4, -1.92);
+  car.add(plate);
 
   // Doors (animated) - front doors on cab
   function makeDoor(side) {
@@ -160,13 +206,18 @@ export async function createCar() {
     [-0.72, 0.3, -1.35],
     [0.72, 0.3, -1.35],
   ];
-  const wheels = [];
   wheelPositions.forEach((p) => {
     const w = cyl(0.32, 0.22, wheelMaterial);
     w.rotation.z = Math.PI / 2;
     w.position.set(p[0], p[1], p[2]);
     car.add(w);
     wheels.push(w);
+    // Hub
+    const hub = cyl(0.12, 0.24, hubMaterial);
+    hub.rotation.z = Math.PI / 2;
+    hub.position.set(p[0], p[1], p[2]);
+    car.add(hub);
+    hubs.push(hub);
   });
 
   // Bumpers
@@ -177,11 +228,16 @@ export async function createCar() {
   rearBumper.position.set(0, 0.32, -1.95);
   car.add(rearBumper);
 
-  // Headlights
-  const hlL = box(0.22, 0.12, 0.06, lightMaterial);
+  // Grille (black, between headlights)
+  const grille = box(0.7, 0.22, 0.06, grilleMat);
+  grille.position.set(0, 0.6, 2.0);
+  car.add(grille);
+
+  // Headlights (square)
+  const hlL = box(0.18, 0.18, 0.06, lightMaterial);
   hlL.position.set(-0.55, 0.62, 2.0);
   car.add(hlL);
-  const hlR = box(0.22, 0.12, 0.06, lightMaterial);
+  const hlR = box(0.18, 0.18, 0.06, lightMaterial);
   hlR.position.set(0.55, 0.62, 2.0);
   car.add(hlR);
 
@@ -194,12 +250,12 @@ export async function createCar() {
   rightLight.target.position.set(0.55, 0.3, 7);
   car.add(rightLight, rightLight.target);
 
-  // Taillights
+  // Taillights (at rear corners)
   const tlL = box(0.18, 0.1, 0.06, lightMaterial);
-  tlL.position.set(-0.55, 0.55, -1.95);
+  tlL.position.set(-0.62, 0.55, -1.95);
   car.add(tlL);
   const tlR = box(0.18, 0.1, 0.06, lightMaterial);
-  tlR.position.set(0.55, 0.55, -1.95);
+  tlR.position.set(0.62, 0.55, -1.95);
   car.add(tlR);
 
   const lightMeshes = [hlL, hlR, tlL, tlR];
@@ -250,6 +306,7 @@ export async function createCar() {
       if (rulPivot) rulPivot.rotation.z *= 0.9;
     }
     wheels.forEach((w) => { w.rotation.x = state.wheelSpin; });
+    hubs.forEach((h) => { h.rotation.x = state.wheelSpin; });
   }
 
   return {
