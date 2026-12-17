@@ -163,11 +163,6 @@ async function boot() {
     controls.autoRotate = value;
   });
 
-  bindToggle('doorLeft', (value) => car.setDoorLeft(value));
-  bindToggle('doorRight', (value) => car.setDoorRight(value));
-  bindToggle('hood', (value) => car.setHood(value));
-  bindToggle('tailgate', (value) => car.setTailgate(value));
-  bindToggle('headlights', (value) => car.setHeadlights(value));
   bindToggle('drive', (value) => {
     appState.drive = value;
     car.state.drive = value;
