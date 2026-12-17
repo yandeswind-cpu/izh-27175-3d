@@ -203,6 +203,25 @@ async function boot() {
     colorsRoot.appendChild(button);
   });
 
+  // Texture mode buttons.
+  const textureButtons = [
+    { id: 'texPbr', mode: 'pbr' },
+    { id: 'texAlbedo', mode: 'albedo' },
+    { id: 'texMetalness', mode: 'metalness' },
+    { id: 'texRoughness', mode: 'roughness' },
+  ];
+  textureButtons.forEach(({ id, mode }) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      car.setTextureMode(mode);
+      textureButtons.forEach(({ id: otherId }) => {
+        document.getElementById(otherId).setAttribute('aria-pressed', otherId === id ? 'true' : 'false');
+      });
+      status.textContent = mode === 'pbr' ? 'PBR' : mode;
+    });
+  });
+
   // Animation loop.
   const clock = new THREE.Clock();
   let firstFrame = true;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
+import { TGALoader } from 'three/examples/jsm/loaders/TGALoader.js';
 
 const BODY_COLORS = [
   { name: 'Калипсо', hex: 0x2f6fa8 },
@@ -49,6 +50,32 @@ export async function createCar() {
 
   const baseColor = BODY_COLORS[0].hex;
   const bodyMaterial = makeMat(baseColor);
+
+  // Load optional TGA textures (albedo/metalness/roughness).
+  const tgaLoader = new TGALoader();
+  const loadTga = (url) => new Promise((resolve) => { tgaLoader.load(url, resolve, undefined, () => resolve(null)); });
+  const [albedoTex, metalnessTex, roughnessTex] = await Promise.all([
+    loadTga('./IZH-2715_albedo.tga'),
+    loadTga('./IZH-2715_metalness.tga'),
+    loadTga('./IZH-2715_roughness.tga'),
+  ]);
+  function configureTex(tex, srgb) {
+    if (!tex) return;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
+    if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  }
+  configureTex(albedoTex, true);
+  configureTex(metalnessTex, false);
+  configureTex(roughnessTex, false);
+
+  bodyMaterial.map = albedoTex;
+  bodyMaterial.metalnessMap = metalnessTex;
+  bodyMaterial.roughnessMap = roughnessTex;
+  bodyMaterial.metalness = metalnessTex ? 1.0 : 0.1;
+  bodyMaterial.roughness = roughnessTex ? 1.0 : 0.5;
+  bodyMaterial.needsUpdate = true;
   const glassMaterial = makeMat(GLASS_COLOR, { transparent: true, opacity: 0.55, roughness: 0.1, metalness: 0.0 });
   const lightMaterial = makeMat(0xffffff, { emissive: 0x000000, emissiveIntensity: 0 });
   const redLightMaterial = makeMat(RED_LIGHT, { emissive: 0x330000, emissiveIntensity: 0.4 });
@@ -147,7 +174,35 @@ export async function createCar() {
     lightMaterial.emissiveIntensity = on ? 1.2 : 0.0;
     redLightMaterial.emissiveIntensity = on ? 0.8 : 0.4;
   }
-  function setColor(hex) { paintMaterials.forEach((m) => { m.color.setHex(hex); }); }
+  let currentColor = baseColor;
+  function setColor(hex) {
+    currentColor = hex;
+    paintMaterials.forEach((m) => { m.color.setHex(hex); });
+  }
+  function setTextureMode(mode) {
+    if (mode === 'pbr') {
+      bodyMaterial.map = albedoTex;
+      bodyMaterial.metalnessMap = metalnessTex;
+      bodyMaterial.roughnessMap = roughnessTex;
+      bodyMaterial.color.setHex(currentColor);
+    } else if (mode === 'albedo') {
+      bodyMaterial.map = albedoTex;
+      bodyMaterial.metalnessMap = null;
+      bodyMaterial.roughnessMap = null;
+      bodyMaterial.color.setHex(currentColor);
+    } else if (mode === 'metalness') {
+      bodyMaterial.map = metalnessTex;
+      bodyMaterial.metalnessMap = null;
+      bodyMaterial.roughnessMap = null;
+      bodyMaterial.color.setHex(0xffffff);
+    } else if (mode === 'roughness') {
+      bodyMaterial.map = roughnessTex;
+      bodyMaterial.metalnessMap = null;
+      bodyMaterial.roughnessMap = null;
+      bodyMaterial.color.setHex(0xffffff);
+    }
+    bodyMaterial.needsUpdate = true;
+  }
 
   const baseY = -minY;
   function update(delta) {
@@ -173,6 +228,7 @@ export async function createCar() {
     setTailgate,
     setHeadlights,
     setColor,
+    setTextureMode,
     update,
   };
 }

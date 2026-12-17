@@ -30,7 +30,9 @@ jobs:
           curl -sL -A "Mozilla/5.0" "https://sun9-39.vkuserphoto.ru/s/v1/ig2/Vo0rT2aeaWkG9MTvj9AU2GxldYNS-gmBlvp-lAzZDczTc1A02Fz3q14P4wyH2OSM_wIdGWVQBsYshfEPvIIRCHBJONbsqg.jpg?quality=95&as=32x22,48x33,72x50,108x75,160x111,240x166,360x249,480x332,540x374,604x418&from=bu&cs=604x0" -o public/models/izh27175-bumper437.jpg
           ls -la public/models/izh27175-bumper437.jpg
       - name: Copy IZH-2715 model
-        run: cp IZH-2715.fbx public/IZH-2715.fbx
+        run: |
+          cp IZH-2715.fbx public/IZH-2715.fbx
+          cp IZH-2715_*.tga public/ 2>/dev/null || true
       - name: Install dependencies
         run: npm install
       - name: Build
