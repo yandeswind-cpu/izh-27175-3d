@@ -24,8 +24,8 @@ function bucket() { return { pos: [], nor: [], uv: [] }; }
 function classify(cx, cy, cz, nx, ny, nz) {
   // Front end.
   if (cz > 1.6) {
-    if (cy > -0.15 && cy < 0.35) return 'light';
-    if (cy <= -0.15) return 'black';
+    if (cy > -0.15 && cy < 0.35 && Math.abs(cx) > 0.2 && Math.abs(cx) < 0.55) return 'light';
+    return 'black';
   }
   // Rear end lights.
   if (cz < -1.75) {
