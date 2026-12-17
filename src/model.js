@@ -32,28 +32,61 @@ function cyl(r, height, material, segs = 16) {
 export async function createCar() {
   const car = new THREE.Group();
 
-  const paintMaterial = new THREE.MeshStandardMaterial({
-    color: BODY_COLORS[0].hex,
-    roughness: 0.55,
-    metalness: 0.12,
-  });
-
-  // Apply the Bumper437 papercraft reference as a diffuse texture so the model
-  // visibly matches the reference photo. Color is reset to white so the texture
-  // shows as-is; setColor() then tints the texture for other body colors.
+  // Load the full Bumper437 papercraft reference once, then crop it into the
+  // individual parts (body side, roof, rear, hood, small panel, wheel) so each
+  // part of the model gets its own texture instead of the whole sheet.
+  const refUrl = `${import.meta.env.BASE_URL || '/'}models/izh27175-bumper437.jpg`;
+  let refImage = null;
   try {
-    const textureUrl = `${import.meta.env.BASE_URL || '/'}models/izh27175-bumper437.jpg`;
-    const texLoader = new THREE.TextureLoader();
-    const refTexture = await texLoader.loadAsync(textureUrl);
-    refTexture.wrapS = THREE.RepeatWrapping;
-    refTexture.wrapT = THREE.RepeatWrapping;
-    refTexture.repeat.set(1, 1);
-    paintMaterial.map = refTexture;
-    paintMaterial.color.setHex(0xffffff);
-    paintMaterial.needsUpdate = true;
+    refImage = await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('ref image failed'));
+      img.src = refUrl;
+    });
   } catch (e) {
-    // Fall back to solid paint color if the reference image is unavailable.
+    refImage = null;
   }
+
+  function cropTexture(x, y, w, h) {
+    if (!refImage) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(refImage, x, y, w, h, 0, 0, w, h);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    return tex;
+  }
+
+  const baseColor = BODY_COLORS[0].hex;
+  function paintMat(tex) {
+    const m = new THREE.MeshStandardMaterial({
+      color: tex ? 0xffffff : baseColor,
+      roughness: 0.55,
+      metalness: 0.12,
+    });
+    if (tex) { m.map = tex; m.needsUpdate = true; }
+    return m;
+  }
+
+  // Crop regions (x, y, w, h) taken from the connected-components analysis.
+  const bodySideTex = cropTexture(8, 132, 318, 258);
+  const roofTex = cropTexture(327, 113, 97, 148);
+  const rearTex = cropTexture(347, 304, 123, 103);
+  const hoodTex = cropTexture(440, 106, 121, 113);
+  const panelTex = cropTexture(443, 235, 115, 46);
+  const wheelTex = cropTexture(32, 3, 136, 98);
+
+  const bodySideMat = paintMat(bodySideTex);
+  const roofMat = paintMat(roofTex);
+  const rearMat = paintMat(rearTex);
+  const hoodMat = paintMat(hoodTex);
+  const panelMat = paintMat(panelTex);
+  const paintMaterials = [bodySideMat, roofMat, rearMat, hoodMat, panelMat];
+
   const glassMaterial = new THREE.MeshStandardMaterial({
     color: GLASS_COLOR,
     roughness: 0.1,
@@ -61,7 +94,8 @@ export async function createCar() {
     transparent: true,
     opacity: 0.55,
   });
-  const wheelMaterial = new THREE.MeshStandardMaterial({ color: WHEEL_COLOR, roughness: 0.8, metalness: 0.05 });
+  const wheelMaterial = new THREE.MeshStandardMaterial({ color: wheelTex ? 0xffffff : WHEEL_COLOR, roughness: 0.8, metalness: 0.05 });
+  if (wheelTex) { wheelMaterial.map = wheelTex; wheelMaterial.needsUpdate = true; }
   const hubMaterial = new THREE.MeshStandardMaterial({ color: HUB_COLOR, roughness: 0.35, metalness: 0.5 });
   const lightMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.3 });
   const blackMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.7, metalness: 0.1 });
@@ -76,17 +110,17 @@ export async function createCar() {
   car.add(chassis);
 
   // Cab body
-  const cab = box(1.5, 0.85, 1.5, paintMaterial);
+  const cab = box(1.5, 0.85, 1.5, bodySideMat);
   cab.position.set(0, 0.85, 0.9);
   car.add(cab);
 
   // Roof
-  const roof = box(1.55, 0.12, 1.55, paintMaterial);
+  const roof = box(1.55, 0.12, 1.55, roofMat);
   roof.position.set(0, 1.33, 0.9);
   car.add(roof);
 
   // Hood
-  const hoodMesh = box(1.45, 0.16, 0.9, paintMaterial);
+  const hoodMesh = box(1.45, 0.16, 0.9, hoodMat);
   const hoodHinge = { x: 0, y: 0.78, z: 1.6 };
   const hoodPivot = new THREE.Group();
   hoodPivot.position.set(hoodHinge.x, hoodHinge.y, hoodHinge.z);
@@ -135,30 +169,30 @@ export async function createCar() {
   car.add(gasCap);
 
   // Bed floor
-  const bedFloor = box(1.5, 0.1, 1.8, paintMaterial);
+  const bedFloor = box(1.5, 0.1, 1.8, bodySideMat);
   bedFloor.position.set(0, 0.45, -1.0);
   car.add(bedFloor);
 
   // Bed sides
-  const bedLeft = box(0.08, 0.35, 1.8, paintMaterial);
+  const bedLeft = box(0.08, 0.35, 1.8, bodySideMat);
   bedLeft.position.set(-0.74, 0.68, -1.0);
   car.add(bedLeft);
-  const bedRight = box(0.08, 0.35, 1.8, paintMaterial);
+  const bedRight = box(0.08, 0.35, 1.8, bodySideMat);
   bedRight.position.set(0.74, 0.68, -1.0);
   car.add(bedRight);
-  const bedFront = box(1.5, 0.35, 0.08, paintMaterial);
+  const bedFront = box(1.5, 0.35, 0.08, bodySideMat);
   bedFront.position.set(0, 0.68, -0.12);
   car.add(bedFront);
 
   // Ribbed reinforcement bars on bed floor
   for (let i = 0; i < 3; i++) {
-    const rib = box(1.4, 0.04, 0.06, paintMaterial);
+    const rib = box(1.4, 0.04, 0.06, bodySideMat);
     rib.position.set(0, 0.52, -0.4 - i * 0.55);
     car.add(rib);
   }
 
   // Tailgate (animated)
-  const tailMesh = box(1.5, 0.35, 0.08, paintMaterial);
+  const tailMesh = box(1.5, 0.35, 0.08, rearMat);
   const tailHinge = { x: 0, y: 0.83, z: -1.9 };
   const tailPivot = new THREE.Group();
   tailPivot.position.set(tailHinge.x, tailHinge.y, tailHinge.z);
@@ -175,10 +209,10 @@ export async function createCar() {
   car.add(tailPivot);
 
   // Rear doors (cargo) with window
-  const rearDoorL = box(0.06, 0.45, 0.85, paintMaterial);
+  const rearDoorL = box(0.06, 0.45, 0.85, rearMat);
   rearDoorL.position.set(-0.4, 0.78, -1.85);
   car.add(rearDoorL);
-  const rearDoorR = box(0.06, 0.45, 0.85, paintMaterial);
+  const rearDoorR = box(0.06, 0.45, 0.85, rearMat);
   rearDoorR.position.set(0.4, 0.78, -1.85);
   car.add(rearDoorR);
   const rearDoorWinL = box(0.04, 0.25, 0.5, glassMaterial);
@@ -196,7 +230,7 @@ export async function createCar() {
   // Doors (animated) - front doors on cab
   function makeDoor(side) {
     const s = side === 'left' ? -1 : 1;
-    const doorMesh = box(0.08, 0.8, 0.62, paintMaterial);
+    const doorMesh = box(0.08, 0.8, 0.62, bodySideMat);
     const hinge = { x: s * 0.75, y: 0.85, z: 1.55 };
     const pivot = new THREE.Group();
     pivot.position.set(hinge.x, hinge.y, hinge.z);
@@ -304,7 +338,7 @@ export async function createCar() {
       }
     });
   }
-  function setColor(hex) { paintMaterial.color.setHex(hex); }
+  function setColor(hex) { paintMaterials.forEach((m) => { m.color.setHex(hex); }); }
 
   function update(delta) {
     const lerp = 1 - Math.exp(-delta * 7.5);
@@ -330,7 +364,7 @@ export async function createCar() {
     group: car,
     state,
     targets,
-    paint: paintMaterial,
+    paint: bodySideMat,
     colors: BODY_COLORS,
     setDoorLeft,
     setDoorRight,
