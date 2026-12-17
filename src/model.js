@@ -46,20 +46,22 @@ export async function createCar() {
   const lightMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.3 });
   const blackMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.7, metalness: 0.1 });
 
-  const wheels = [];
-
+  // Chassis
   const chassis = box(1.5, 0.18, 3.9, blackMat);
   chassis.position.set(0, 0.25, 0.1);
   car.add(chassis);
 
+  // Cab body
   const cab = box(1.5, 0.85, 1.5, paintMaterial);
   cab.position.set(0, 0.85, 0.9);
   car.add(cab);
 
+  // Roof
   const roof = box(1.55, 0.12, 1.55, paintMaterial);
   roof.position.set(0, 1.33, 0.9);
   car.add(roof);
 
+  // Hood
   const hoodMesh = box(1.45, 0.16, 0.9, paintMaterial);
   const hoodHinge = { x: 0, y: 0.78, z: 1.6 };
   const hoodPivot = new THREE.Group();
@@ -76,15 +78,18 @@ export async function createCar() {
   hoodPivot.add(hoodMesh);
   car.add(hoodPivot);
 
+  // Windshield
   const windshield = box(1.35, 0.55, 0.08, glassMaterial);
   windshield.position.set(0, 1.05, 1.62);
   windshield.rotation.x = -0.35;
   car.add(windshield);
 
+  // Rear window
   const rearWindow = box(1.35, 0.45, 0.08, glassMaterial);
   rearWindow.position.set(0, 1.05, 0.18);
   car.add(rearWindow);
 
+  // Side windows
   const winL = box(0.06, 0.4, 1.0, glassMaterial);
   winL.position.set(-0.76, 1.05, 0.8);
   car.add(winL);
@@ -92,10 +97,12 @@ export async function createCar() {
   winR.position.set(0.76, 1.05, 0.8);
   car.add(winR);
 
+  // Bed floor
   const bedFloor = box(1.5, 0.1, 1.8, paintMaterial);
   bedFloor.position.set(0, 0.45, -1.0);
   car.add(bedFloor);
 
+  // Bed sides
   const bedLeft = box(0.08, 0.35, 1.8, paintMaterial);
   bedLeft.position.set(-0.74, 0.68, -1.0);
   car.add(bedLeft);
@@ -106,6 +113,7 @@ export async function createCar() {
   bedFront.position.set(0, 0.68, -0.12);
   car.add(bedFront);
 
+  // Tailgate (animated)
   const tailMesh = box(1.5, 0.35, 0.08, paintMaterial);
   const tailHinge = { x: 0, y: 0.83, z: -1.9 };
   const tailPivot = new THREE.Group();
@@ -122,6 +130,7 @@ export async function createCar() {
   tailPivot.add(tailMesh);
   car.add(tailPivot);
 
+  // Doors (animated) - front doors on cab
   function makeDoor(side) {
     const s = side === 'left' ? -1 : 1;
     const doorMesh = box(0.08, 0.8, 0.62, paintMaterial);
@@ -144,6 +153,7 @@ export async function createCar() {
   const doorRightPivot = makeDoor('right');
   car.add(doorLeftPivot, doorRightPivot);
 
+  // Wheels
   const wheelPositions = [
     [-0.72, 0.3, 1.55],
     [0.72, 0.3, 1.55],
@@ -159,6 +169,7 @@ export async function createCar() {
     wheels.push(w);
   });
 
+  // Bumpers
   const frontBumper = box(1.6, 0.18, 0.18, blackMat);
   frontBumper.position.set(0, 0.32, 2.0);
   car.add(frontBumper);
@@ -166,6 +177,7 @@ export async function createCar() {
   rearBumper.position.set(0, 0.32, -1.95);
   car.add(rearBumper);
 
+  // Headlights
   const hlL = box(0.22, 0.12, 0.06, lightMaterial);
   hlL.position.set(-0.55, 0.62, 2.0);
   car.add(hlL);
@@ -182,6 +194,7 @@ export async function createCar() {
   rightLight.target.position.set(0.55, 0.3, 7);
   car.add(rightLight, rightLight.target);
 
+  // Taillights
   const tlL = box(0.18, 0.1, 0.06, lightMaterial);
   tlL.position.set(-0.55, 0.55, -1.95);
   car.add(tlL);
@@ -191,6 +204,7 @@ export async function createCar() {
 
   const lightMeshes = [hlL, hlR, tlL, tlR];
 
+  // Steering wheel (simple)
   const rulMesh = cyl(0.18, 0.04, blackMat);
   rulMesh.rotation.x = Math.PI / 2;
   const rulPivot = new THREE.Group();
