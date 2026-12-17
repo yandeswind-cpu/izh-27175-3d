@@ -49,7 +49,6 @@ controls.touches = {
   TWO: THREE.TOUCH.DOLLY_PAN,
 };
 
-// Lighting.
 const ambient = new THREE.AmbientLight(0xffffff, 0.42);
 const hemi = new THREE.HemisphereLight(0xdfe9f3, 0x1b222b, 0.45);
 const key = new THREE.DirectionalLight(0xfff2d8, 1.35);
@@ -66,7 +65,6 @@ const fill = new THREE.DirectionalLight(0x8fb7d9, 0.35);
 fill.position.set(-5, 4, -4);
 scene.add(ambient, hemi, key, fill);
 
-// Ground and turntable.
 const roadCanvas = document.createElement('canvas');
 roadCanvas.width = 512;
 roadCanvas.height = 512;
@@ -108,7 +106,6 @@ ring.rotation.x = Math.PI / 2;
 ring.position.y = 0.03;
 scene.add(ring);
 
-// State.
 const appState = {
   drive: false,
   roadSpeed: 0,
@@ -124,7 +121,6 @@ function bindToggle(id, onChange) {
   });
 }
 
-// Camera animation.
 let cameraAnimation = null;
 function animateCameraTo(position, target) {
   cameraAnimation = {
@@ -137,7 +133,6 @@ function animateCameraTo(position, target) {
   };
 }
 
-// Resize.
 function onResize() {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -153,7 +148,6 @@ function setMenuOpen(open) {
   if (menuToggle) menuToggle.setAttribute('aria-expanded', String(open));
 }
 
-// On desktop the panel is open by default; on phones it stays collapsed.
 setMenuOpen(!isMobile);
 if (menuToggle) {
   menuToggle.addEventListener('click', () => {
@@ -185,7 +179,6 @@ async function boot() {
     animateCameraTo(defaultCamera.position, defaultCamera.target);
   });
 
-  // Color chips.
   car.colors.forEach((color, index) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -203,7 +196,6 @@ async function boot() {
     colorsRoot.appendChild(button);
   });
 
-  // Texture mode buttons.
   const textureButtons = [
     { id: 'texPbr', mode: 'pbr' },
     { id: 'texAlbedo', mode: 'albedo' },
@@ -222,7 +214,6 @@ async function boot() {
     });
   });
 
-  // Animation loop.
   const clock = new THREE.Clock();
   let firstFrame = true;
 
