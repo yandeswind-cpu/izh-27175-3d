@@ -31,6 +31,8 @@ jobs:
           unzip -o -j /tmp/soviet_lada.jar "assets/osog_import_nuckem_vaz/objmodels/vehicles/vaz2105universal.obj" -d public/models
           unzip -o -j /tmp/soviet_lada.jar "assets/osog_import_nuckem_vaz/textures/vehicles/vaz2105universal.png" -d public/models
           ls -la public/models
+      - name: Use relative model paths
+        run: sed -i "s|'/models/|'./models/|g" src/model.js && grep -n "models/" src/model.js
       - name: Install dependencies
         run: npm install
       - name: Build
